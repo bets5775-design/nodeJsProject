@@ -1,0 +1,145 @@
+{
+	"info": {
+		"_postman_id": "fullstuck-lesson20-bcrypt",
+		"name": "Lesson 20 - BCrypt API",
+		"description": "בדיקת כל ה-API: Auth, Users, Movies.\n\nשימוש: 1) הרץ Register ואז Login. 2) אחרי Login ה-token נשמר אוטומטית. 3) להרצת Users/Movies שדורשים auth - ה-Authorization מתמלא מ-{{token}}. 4) לעדכון/מחיקת user או ליצירת סרט - להכניס את ה-userId ב-variables (מקבלים מ-Get All Users).",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{ "key": "baseUrl", "value": "http://localhost:3000" },
+		{ "key": "token", "value": "" },
+		{ "key": "userId", "value": "" }
+	],
+	"item": [
+		{
+			"name": "Auth",
+			"item": [
+				{
+					"name": "Register",
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Test User\",\n    \"email\": \"test@example.com\",\n    \"password\": \"123456\"\n}"
+						},
+						"url": "{{baseUrl}}/auth/register",
+						"description": "רישום משתמש חדש. שדות: name, email, password."
+					}
+				},
+				{
+					"name": "Login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var json = pm.response.json();",
+									"if (json.data) {",
+									"    pm.collectionVariables.set('token', json.data);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"test@example.com\",\n    \"password\": \"123456\"\n}"
+						},
+						"url": "{{baseUrl}}/auth/login",
+						"description": "התחברות. מחזיר token - נשמר אוטומטית ב-collection variable לתבניות הבאות."
+					}
+				}
+			]
+		},
+		{
+			"name": "Users",
+			"item": [
+				{
+					"name": "Get All Users",
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+						"url": "{{baseUrl}}/users",
+						"description": "החזרת כל המשתמשים. דורש auth. העתק userId למשתנה userId לצורך PATCH/DELETE או יצירת סרט."
+					}
+				},
+				{
+					"name": "Get User By ID",
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+						"url": "{{baseUrl}}/users/{{userId}}",
+						"description": "החזרת משתמש לפי id. דורש auth."
+					}
+				},
+				{
+					"name": "Update User",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{ "key": "Authorization", "value": "Bearer {{token}}" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Updated Name\",\n    \"email\": \"updated@example.com\"\n}"
+						},
+						"url": "{{baseUrl}}/users/{{userId}}",
+						"description": "עדכון משתמש. רק המשתמש עצמו (id מהטוקן = id ב-URL). דורש auth + checkPermissions."
+					}
+				},
+				{
+					"name": "Delete User",
+					"request": {
+						"method": "DELETE",
+						"header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+						"url": "{{baseUrl}}/users/{{userId}}",
+						"description": "מחיקת משתמש. רק המשתמש עצמו. דורש auth + checkPermissions."
+					}
+				}
+			]
+		},
+		{
+			"name": "Movies",
+			"item": [
+				{
+					"name": "Get All Movies",
+					"request": {
+						"method": "GET",
+						"url": "{{baseUrl}}/movies",
+						"description": "החזרת כל הסרטים. לא דורש auth."
+					}
+				},
+				{
+					"name": "Create Movie",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Authorization", "value": "Bearer {{token}}" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"title\": \"The Matrix\",\n    \"director\": \"Lana Wachowski\",\n    \"releaseYear\": 1999,\n    \"genre\": \"Sci-Fi\",\n    \"rating\": 9\n}"
+						},
+						"url": "{{baseUrl}}/movies/{{userId}}",
+						"description": "יצירת סרט. createdBy נקבע מהטוקן (ה-userID ב-URL לא משמש ליצירה). חובה: title, director. אופציונלי: releaseYear (מ-1888), genre, rating (1-10)."
+					}
+				},
+				{
+					"name": "Get Movies By User",
+					"request": {
+						"method": "GET",
+						"url": "{{baseUrl}}/movies/user/{{userId}}",
+						"description": "החזרת כל הסרטים של משתמש לפי userId. לא דורש auth."
+					}
+				}
+			]
+		}
+	]
+}
